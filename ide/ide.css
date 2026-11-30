@@ -71,7 +71,8 @@ body {
   background: var(--panel);
 }
 
-.brand { font-weight: 700; letter-spacing: 0.04em; color: var(--fg); text-decoration: none; }
+.brand { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; letter-spacing: 0.04em; color: var(--fg); text-decoration: none; }
+.brand img { display: block; border-radius: 5px; }
 .sub { color: var(--muted); }
 
 .bar select, .bar input, .bar button {
