@@ -838,6 +838,7 @@
       }
     }
     src.value = text;
+    showLoadedExample();
     render();
     writeStore(DRAFT_KEY, src.value);
     refreshOutline();
@@ -1114,13 +1115,21 @@
     runProgram();
   });
 
+  // The examples list shows which example is loaded, or "Your program" once
+  // the text differs from every example (choosing an example reloads it).
   const examples = window.DLQ_EXAMPLES || [];
   const select = $('examples');
-  select.append(new Option('Examples…', ''), ...examples.map((ex, i) => new Option(ex.name, String(i))));
+  select.append(new Option('Your program', ''), ...examples.map((ex, i) => new Option(`Example: ${ex.name}`, String(i))));
+  function showLoadedExample() {
+    const i = examples.findIndex((ex) => ex.source === src.value);
+    select.value = i >= 0 ? String(i) : '';
+  }
   select.addEventListener('change', () => {
     const ex = examples[Number(select.value)];
-    select.value = '';
-    if (!ex) return;
+    if (!ex || select.value === '') {
+      showLoadedExample();
+      return;
+    }
     src.value = ex.source;
     src.scrollTop = 0;
     modeSel.value = '0';
@@ -1128,11 +1137,13 @@
     src.dispatchEvent(new Event('input'));
     runProgram();
   });
+  src.addEventListener('input', showLoadedExample);
 
   async function init() {
     const saved = readStore(MODE_KEY);
     if (saved && [...modeSel.options].some((o) => o.value === saved)) modeSel.value = saved;
     src.value = readStore(DRAFT_KEY) ?? examples[0]?.source ?? '';
+    showLoadedExample();
     render();
     runBtn.disabled = true;
     try {
