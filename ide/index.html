@@ -22,24 +22,43 @@
   <label class="limit">max steps <input id="maxSteps" type="number" min="1" value="10000"></label>
   <button id="run" type="button" title="Run (Ctrl+Enter)">Run</button>
   <span class="data">
-    <button id="dataBtn" type="button" class="ghost" title="Load facts for ext predicates: CSV files named after the predicate, or a SQLite database">Data&hellip;</button>
+    <button id="dataBtn" type="button" class="ghost" title="Load facts for ext predicates: CSV files named after the predicate, or a SQLite database">Load data&hellip;</button>
     <input id="dataFile" type="file" multiple accept=".csv,.tsv,.txt,.db,.sqlite,.sqlite3,.db3" hidden>
     <span id="dataList" class="data-list"></span>
   </span>
-  <button id="exportSql" type="button" class="ghost" title="Download the derived relations as an SQL script">Export SQL</button>
+  <span class="menu-wrap">
+    <button id="exportBtn" type="button" class="ghost" aria-haspopup="true" aria-expanded="false">Export &#9662;</button>
+    <div class="menu" id="exportMenu" role="menu" hidden>
+      <button type="button" role="menuitem" data-export="sql">SQL script &mdash; derived relations</button>
+      <button type="button" role="menuitem" data-export="csv">CSV &mdash; the table shown</button>
+      <button type="button" role="menuitem" data-export="zip">CSV &mdash; all tables (.zip)</button>
+    </div>
+  </span>
   <span id="status" class="status">loading engine...</span>
 </header>
-<main class="split">
-  <section class="pane editor-pane" aria-label="Program">
-    <div class="editor">
-      <div class="gutter" id="gutter" aria-hidden="true"></div>
-      <div class="code">
-        <pre class="hl" id="hl" aria-hidden="true"></pre>
-        <textarea id="src" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" aria-label="DLQ program"></textarea>
+<main class="split" id="split">
+  <section class="pane editor-pane" aria-label="Program and data">
+    <nav class="views" id="leftViews" aria-label="Left pane">
+      <button type="button" data-left="program" class="active">Program</button>
+      <button type="button" data-left="data">Data</button>
+    </nav>
+    <div class="view" id="programView">
+      <div class="editor">
+        <div class="gutter" id="gutter" aria-hidden="true"></div>
+        <div class="code">
+          <pre class="hl" id="hl" aria-hidden="true"></pre>
+          <textarea id="src" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" aria-label="DLQ program"></textarea>
+        </div>
       </div>
+      <ul class="diags" id="diags" hidden></ul>
     </div>
-    <ul class="diags" id="diags" hidden></ul>
+    <div class="view" id="dataView" hidden>
+      <div class="data-hint">The facts of each <code>ext</code> predicate. Edit a cell and press Enter; rows you change are
+        written into the program's <code>facts</code> section. Rows loaded from files are shown greyed.</div>
+      <div class="data-wrap" id="dataWrap"></div>
+    </div>
   </section>
+  <div class="divider" id="divider" role="separator" aria-orientation="vertical" aria-label="Resize the panes" tabindex="0"></div>
   <section class="pane result-pane" aria-label="Result">
     <div class="summary" id="summary">Run the program to see its model.</div>
     <nav class="views" id="views" aria-label="View">
@@ -50,6 +69,11 @@
       <nav class="models" id="models" hidden></nav>
       <ul class="violations" id="violations" hidden></ul>
       <nav class="tabs" id="tabs"></nav>
+      <div class="table-bar" id="tableBar" hidden>
+        <span class="table-title" id="tableTitle"></span>
+        <button type="button" class="ghost small" id="copyTable" title="Copy the table (tab separated, pastes into a spreadsheet)">Copy</button>
+        <button type="button" class="ghost small" id="csvTable" title="Download the table as CSV">CSV</button>
+      </div>
       <div class="table-wrap" id="table"></div>
     </div>
     <div class="view" id="graphView" hidden>
