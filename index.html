@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DLQ — Quantified Datalog</title>
+<meta name="description" content="DLQ is a deductive database language: Datalog with quantifier expressions, step-wise negation, counters and aggregates. Try it in the browser.">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="./">DLQ</a>
+  <nav>
+    <a href="#language">Language</a>
+    <a href="#executors">Executors</a>
+    <a href="#contact">Contact</a>
+    <a class="button" href="ide/">Open the IDE</a>
+  </nav>
+</header>
+
+<main>
+  <section class="hero">
+    <h1>DLQ <span>Quantified Datalog</span></h1>
+    <p class="lead">A deductive database language: Datalog with quantifier expressions that read
+      <em>“does not exist”</em> or <em>“does not exist yet”</em>, a counter type that numbers derived
+      facts, and aggregates. It runs in your browser.</p>
+    <p class="actions">
+      <a class="button primary" href="ide/">Try it in the browser</a>
+      <a class="button" href="#example">See an example</a>
+    </p>
+  </section>
+
+  <section id="example">
+    <h2>Minimal paths, step by step</h2>
+    <p>A path is extended only while no shorter one is known <em>yet</em>; the result keeps the paths
+      no shorter one exists for at all.</p>
+<pre class="code"><span class="k">declare</span>
+    node(point <span class="k">string</span>) <span class="k">ext</span>;
+    arc(beg <span class="k">string</span>, end_ <span class="k">string</span>, len <span class="k">int</span>) <span class="k">ext</span>;
+    path(num <span class="k">counter</span>, old_ <span class="k">int</span>, beg <span class="k">string</span>, end_ <span class="k">string</span>, len <span class="k">int</span>);
+    minpath(num <span class="k">int</span>, old_ <span class="k">int</span>, beg <span class="k">string</span>, end_ <span class="k">string</span>, len <span class="k">int</span>);
+<span class="k">rules</span>
+    path(<span class="v">CNT</span>, 0, <span class="v">P</span>, <span class="v">P</span>, 0) :- node(<span class="v">P</span>);
+    path(<span class="v">CNT</span>, <span class="v">OLD</span>, <span class="v">A</span>, <span class="v">B</span>, <span class="v">LAX</span> + <span class="v">LXB</span>) :- path(<span class="v">OLD</span>, _, <span class="v">A</span>, <span class="v">X</span>, <span class="v">LAX</span>), arc(<span class="v">X</span>, <span class="v">B</span>, <span class="v">LXB</span>),
+        <span class="n">~</span><span class="p">{</span> path(_, _, <span class="v">A</span>, <span class="v">X</span>, <span class="v">L1</span>), lt(<span class="v">L1</span>, <span class="v">LAX</span>) <span class="p">}</span>,
+        <span class="n">~</span><span class="p">{</span> path(_, _, <span class="v">A</span>, <span class="v">B</span>, <span class="v">L2</span>), lt(<span class="v">L2</span>, <span class="v">LAX</span> + <span class="v">LXB</span>) <span class="p">}</span>;
+    minpath(<span class="v">N</span>, <span class="v">OLD</span>, <span class="v">A</span>, <span class="v">B</span>, <span class="v">LEN</span>) :- path(<span class="v">N</span>, <span class="v">OLD</span>, <span class="v">A</span>, <span class="v">B</span>, <span class="v">LEN</span>),
+        <span class="n">~</span><span class="f">[</span> path(_, _, <span class="v">A</span>, <span class="v">B</span>, <span class="v">L1</span>), lt(<span class="v">L1</span>, <span class="v">LEN</span>) <span class="f">]</span>;</pre>
+    <p><a href="ide/">Open it in the IDE</a> — the program is the first example there, with a graph of
+      each fact's derivation.</p>
+  </section>
+
+  <section id="language">
+    <h2>The language</h2>
+    <div class="grid">
+      <div class="card"><h3><code>[ … ]</code> and <code>~[ … ]</code></h3>
+        <p>Full attributives: “exists” and “does not exist” in the complete model of the lower strata.</p></div>
+      <div class="card"><h3><code>{ … }</code> and <code>~{ … }</code></h3>
+        <p>Partial attributives: “already exists” and “does not exist yet” among the facts derived before the current step.</p></div>
+      <div class="card"><h3><code>counter</code></h3>
+        <p>A system type that numbers each derived fact, so alternatives that look alike stay distinct.</p></div>
+      <div class="card"><h3>Aggregates</h3>
+        <p><code>count</code>, <code>sum</code>, <code>min</code>, <code>max</code>, <code>avg</code> in rule heads, grouped by the other columns.</p></div>
+      <div class="card"><h3>Restrictions and goals</h3>
+        <p>Integrity constraints with messages, and a goal that computes only what it depends on.</p></div>
+      <div class="card"><h3>Data</h3>
+        <p>Facts from CSV files or SQLite databases; results as an SQL script or CSV.</p></div>
+    </div>
+  </section>
+
+  <section id="executors">
+    <h2>Two executors</h2>
+    <div class="grid two">
+      <div class="card"><h3>Computation</h3>
+        <p>Step-wise semi-naive evaluation: each step sees the facts of the steps before it, and every
+          combination of facts is used once — the minimality principle that keeps counters finite.</p></div>
+      <div class="card"><h3>Search</h3>
+        <p>Every order of deriving facts one at a time. It also runs programs that negate themselves
+          inside a recursive cycle, which computation must reject; for programs without counters the
+          models it finds are the answer sets.</p></div>
+    </div>
+    <p>The IDE draws the program as graphs — predicate dependencies, relations and rules, argument and
+      variable dependencies — and explains how each fact was derived.</p>
+  </section>
+
+  <section id="background">
+    <h2>Background</h2>
+    <p>DLQ was designed in the PhD dissertation <em>Methods and means for deductive databases
+      organization</em> (Kharkiv National University of Radioelectronics, 2004), where it ran on top
+      of relational databases. This is a new implementation in Rust, compiled to WebAssembly for the
+      browser.</p>
+  </section>
+
+  <section id="contact">
+    <h2>Contact</h2>
+    <p>Questions, ideas or programs you would like to run: write to
+      <a class="mail" data-user="dlq" data-domain="dlq-lang.org" href="#contact">dlq (at) dlq-lang.org</a>.</p>
+  </section>
+</main>
+
+<footer class="bottom">DLQ — Quantified Datalog · dlq-lang.org</footer>
+
+<script>
+  // The address is assembled here so that it is not plain text for address harvesters.
+  document.querySelectorAll('a.mail').forEach((a) => {
+    const address = `${a.dataset.user}@${a.dataset.domain}`;
+    a.href = `mailto:${address}`;
+    a.textContent = address;
+  });
+</script>
+</body>
+</html>

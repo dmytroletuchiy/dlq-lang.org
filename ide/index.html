@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DLQ IDE</title>
+<link rel="stylesheet" href="ide.css">
+</head>
+<body>
+<header class="bar">
+  <a class="brand" href="https://dlq-lang.org/" title="dlq-lang.org">DLQ</a>
+  <span class="sub">Quantified Datalog</span>
+  <select id="examples" aria-label="Load an example"></select>
+  <select id="mode" aria-label="Executor" title="Compute: one model, step by step. Search: every derivation order. Stable: search keeping only outcomes where each ~{..} still holds at the end.">
+    <option value="0">Compute</option>
+    <option value="2">Search</option>
+    <option value="3">Search (stable)</option>
+  </select>
+  <label class="limit">max steps <input id="maxSteps" type="number" min="1" value="10000"></label>
+  <button id="run" type="button" title="Run (Ctrl+Enter)">Run</button>
+  <span class="data">
+    <button id="dataBtn" type="button" class="ghost" title="Load facts for ext predicates: CSV files named after the predicate, or a SQLite database">Data&hellip;</button>
+    <input id="dataFile" type="file" multiple accept=".csv,.tsv,.txt,.db,.sqlite,.sqlite3,.db3" hidden>
+    <span id="dataList" class="data-list"></span>
+  </span>
+  <button id="exportSql" type="button" class="ghost" title="Download the derived relations as an SQL script">Export SQL</button>
+  <span id="status" class="status">loading engine...</span>
+</header>
+<main class="split">
+  <section class="pane editor-pane" aria-label="Program">
+    <div class="editor">
+      <div class="gutter" id="gutter" aria-hidden="true"></div>
+      <div class="code">
+        <pre class="hl" id="hl" aria-hidden="true"></pre>
+        <textarea id="src" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" aria-label="DLQ program"></textarea>
+      </div>
+    </div>
+    <ul class="diags" id="diags" hidden></ul>
+  </section>
+  <section class="pane result-pane" aria-label="Result">
+    <div class="summary" id="summary">Run the program to see its model.</div>
+    <nav class="views" id="views" aria-label="View">
+      <button type="button" data-view="model" class="active">Model</button>
+      <button type="button" data-view="graph">Graph</button>
+    </nav>
+    <div class="view" id="modelView">
+      <nav class="models" id="models" hidden></nav>
+      <ul class="violations" id="violations" hidden></ul>
+      <nav class="tabs" id="tabs"></nav>
+      <div class="table-wrap" id="table"></div>
+    </div>
+    <div class="view" id="graphView" hidden>
+      <div class="graph-bar">
+        <select id="graphKind" aria-label="Graph"></select>
+        <button type="button" id="dlSvg" class="ghost" title="Download the graph as SVG">SVG</button>
+        <button type="button" id="dlDot" class="ghost" title="Download the graph in Graphviz's DOT language (render it with dot)">DOT</button>
+        <span id="graphNote" class="graph-note"></span>
+      </div>
+      <div class="graph-wrap" id="graphWrap"></div>
+    </div>
+  </section>
+</main>
+<script src="examples.js"></script>
+<script src="dlq-wasm.js"></script>
+<script src="ide.js"></script>
+</body>
+</html>
