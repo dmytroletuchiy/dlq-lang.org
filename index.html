@@ -12,7 +12,7 @@
   <a class="brand" href="./">DLQ</a>
   <nav>
     <a href="#language">Language</a>
-    <a href="#executors">Executors</a>
+    <a href="#evaluation">Evaluation</a>
     <a href="#authors">Authors</a>
     <a href="#contact">Contact</a>
     <a class="button" href="ide/">Open the IDE</a>
@@ -69,16 +69,16 @@
     </div>
   </section>
 
-  <section id="executors">
-    <h2>Two executors</h2>
+  <section id="evaluation">
+    <h2>Two evaluation modes</h2>
     <div class="grid two">
-      <div class="card"><h3>Computation</h3>
-        <p>Step-wise semi-naive evaluation: each step sees the facts of the steps before it, and every
-          combination of facts is used once — the minimality principle that keeps counters finite.</p></div>
-      <div class="card"><h3>Search</h3>
+      <div class="card"><h3>Step-wise evaluation</h3>
+        <p>Semi-naive bottom-up evaluation to a fixpoint: each step sees the facts of the steps before it,
+          and every combination of facts is used once — the minimality principle that keeps counters finite.</p></div>
+      <div class="card"><h3>Model search</h3>
         <p>Every order of deriving facts one at a time. It also runs programs that negate themselves
-          inside a recursive cycle, which computation must reject; for programs without counters the
-          models it finds are the answer sets.</p></div>
+          inside a recursive cycle, which step-wise evaluation must reject; for programs without counters
+          the models it finds are the answer sets.</p></div>
     </div>
     <p>The IDE draws the program as graphs — predicate dependencies, relations and rules, argument and
       variable dependencies — and explains how each fact was derived.</p>
