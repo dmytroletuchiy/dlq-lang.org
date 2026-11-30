@@ -1115,14 +1115,20 @@
     runProgram();
   });
 
-  // The examples list shows which example is loaded, or "Your program" once
-  // the text differs from every example (choosing an example reloads it).
+  // The examples list shows which example is loaded. Once the text differs
+  // from every example it shows "Edited program" -- a label, not a choice:
+  // it cannot be selected and is hidden while an example is loaded unchanged.
+  // Choosing an example (again) loads it.
   const examples = window.DLQ_EXAMPLES || [];
   const select = $('examples');
-  select.append(new Option('Your program', ''), ...examples.map((ex, i) => new Option(`Example: ${ex.name}`, String(i))));
+  const edited = new Option('Edited program', '');
+  edited.disabled = true;
+  select.append(edited, ...examples.map((ex, i) => new Option(`Example: ${ex.name}`, String(i))));
   function showLoadedExample() {
     const i = examples.findIndex((ex) => ex.source === src.value);
+    edited.hidden = i >= 0;
     select.value = i >= 0 ? String(i) : '';
+    select.title = i >= 0 ? 'Load an example program' : 'The program has been edited; choose an example to load it (your edits are replaced)';
   }
   select.addEventListener('change', () => {
     const ex = examples[Number(select.value)];
