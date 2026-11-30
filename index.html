@@ -132,9 +132,11 @@
   </section>
 </main>
 
-<footer class="bottom">DLQ — Quantified Datalog · dlq-lang.org</footer>
+<footer class="bottom">© 2004–<span id="year">2026</span> <a href="#authors">The DLQ authors</a> · DLQ — Quantified Datalog · dlq-lang.org</footer>
 
 <script>
+  // The copyright runs to the current year.
+  document.getElementById('year').textContent = String(Math.max(2026, new Date().getFullYear()));
   // The address is assembled here so that it is not plain text for address harvesters.
   document.querySelectorAll('a.mail').forEach((a) => {
     const address = `${a.dataset.user}@${a.dataset.domain}`;
