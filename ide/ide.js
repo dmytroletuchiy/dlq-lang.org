@@ -1083,6 +1083,204 @@
     return card;
   }
 
+  // ---- autocompletion ----
+
+  const TYPES = [
+    ['counter', 'numbers each derived fact'],
+    ['int', 'integer'],
+    ['real', 'floating point number'],
+    ['date', 'date (kept as a string)'],
+    ['string', 'text'],
+    ['string[n]', 'text of at most n characters'],
+  ];
+  const COMPARISONS = [
+    ['lt', 'lt(A, B): A < B'],
+    ['gt', 'gt(A, B): A > B'],
+    ['le', 'le(A, B): A ≤ B'],
+    ['ge', 'ge(A, B): A ≥ B'],
+    ['eq', 'eq(A, B): A = B; binds A when it is unbound'],
+    ['ne', 'ne(A, B): A ≠ B'],
+  ];
+  const FUNCTIONS = [
+    ['abs', 'abs(X)'],
+    ['min', 'min(A, B); in a head, min(X) is an aggregate'],
+    ['max', 'max(A, B); in a head, max(X) is an aggregate'],
+    ['mod', 'mod(A, B)'],
+    ['int', 'int(X): to an integer'],
+    ['real', 'real(X): to a real'],
+    ['str', 'str(X): to a string'],
+    ['len', 'len(S): length of a string'],
+    ['concat', 'concat(A, B, …)'],
+    ['count', 'count() or count(X): aggregate, in a head'],
+    ['sum', 'sum(X): aggregate, in a head'],
+    ['avg', 'avg(X): aggregate, in a head'],
+  ];
+  const SECTIONS = ['declare', 'facts', 'rules', 'restrictions', 'goal'];
+  const WORD_END = /[\p{L}_][\p{L}\p{N}_]*$/u;
+
+  const popup = document.createElement('ul');
+  popup.className = 'complete';
+  popup.hidden = true;
+  popup.setAttribute('role', 'listbox');
+  src.parentElement.append(popup);
+  let choices = [];
+  let chosen = 0;
+  let completing = null; // { start, pos }
+
+  // Width of one character of the editor's font.
+  const charWidth = (() => {
+    const probe = document.createElement('span');
+    probe.style.cssText = 'position:absolute;visibility:hidden;white-space:pre;font:var(--code-size)/var(--code-line) var(--mono)';
+    probe.textContent = 'M'.repeat(100);
+    src.parentElement.append(probe);
+    const w = probe.getBoundingClientRect().width / 100;
+    probe.remove();
+    return w || 8.4;
+  })();
+
+  function completionContext() {
+    const pos = src.selectionStart;
+    if (pos !== src.selectionEnd) return null;
+    const text = src.value;
+    const tok = tokenize(text).find(([a, b]) => a < pos && pos <= b);
+    if (tok && (tok[2] === 'c' || tok[2] === 's')) return null; // no help inside comments and strings
+    const before = text.slice(0, pos);
+    const prefix = WORD_END.exec(before)?.[0] ?? '';
+    const head = before.slice(0, pos - prefix.length);
+    const sections = [...head.matchAll(/(?:^|\n)[ \t]*(declare|facts|rules|restrictions|goal)\b(?![ \t]*\()/gi)];
+    const section = sections.length ? sections[sections.length - 1][1].toLowerCase() : '';
+    return { pos, start: pos - prefix.length, prefix, head, section, text };
+  }
+
+  // Suggestions for the context; `typePosition` is true right after a field name.
+  function suggestions(ctx) {
+    const { prefix, head, section, text, pos } = ctx;
+    const list = [];
+    const add = (label, detail, insert, kind) => list.push({ label, detail, insert: insert ?? label, kind });
+    const sinceItem = head.slice(head.lastIndexOf(';') + 1);
+    if (section === 'declare') {
+      if (/[(,]\s*[\p{L}_][\p{L}\p{N}_]*\s+$/u.test(sinceItem)) {
+        TYPES.forEach(([t, d]) => add(t, d, t === 'string[n]' ? 'string[' : t, 'type'));
+        return { list, typePosition: true };
+      }
+      if (/\)\s*$/.test(sinceItem)) {
+        add('ext', 'its facts come from outside: a facts section or data files', 'ext', 'keyword');
+        return { list, typePosition: false };
+      }
+      if (/[(,]\s*$/.test(sinceItem) || /[(,]\s*$/.test(head)) return { list: [], typePosition: false }; // a field name is being typed
+    }
+    if (/^[\p{Lu}_]/u.test(prefix)) {
+      // the variables of the clause around the caret
+      const end = text.indexOf(';', pos);
+      const clause = sinceItem + text.slice(pos, end < 0 ? text.length : end);
+      const seen = new Set();
+      for (const m of clause.matchAll(/(?<![\p{L}\p{N}_'])[\p{Lu}_][\p{L}\p{N}_]*/gu)) {
+        if (m[0] !== '_' && m[0] !== prefix) seen.add(m[0]);
+      }
+      [...seen].sort().forEach((v) => add(v, 'variable', v, 'var'));
+      return { list, typePosition: false };
+    }
+    const atLineStart = /(^|\n)[ \t]*$/.test(head);
+    if (atLineStart) SECTIONS.forEach((s) => add(s, 'section', s, 'section'));
+    for (const p of outline?.preds ?? []) {
+      add(p.name, `${p.name}(${p.fields.map((f) => `${f.name} ${f.type}`).join(', ')})${p.ext ? ' ext' : ''}`, `${p.name}(`, 'predicate');
+    }
+    if (section === 'restrictions') add('incorr_db', 'incorr_db(message) :- body; reports a violation', 'incorr_db(', 'restriction');
+    if (section !== 'declare') {
+      COMPARISONS.forEach(([n, d]) => add(n, d, `${n}(`, 'comparison'));
+      FUNCTIONS.forEach(([n, d]) => add(n, d, `${n}(`, 'function'));
+    }
+    return { list, typePosition: false };
+  }
+
+  function closeCompletion() {
+    popup.hidden = true;
+    completing = null;
+  }
+
+  function updateCompletion(force) {
+    const ctx = completionContext();
+    if (!ctx) return closeCompletion();
+    const { list, typePosition } = suggestions(ctx);
+    const p = ctx.prefix.toLowerCase();
+    const seen = new Set();
+    choices = list
+      .filter((c) => c.label.toLowerCase().startsWith(p) && c.label !== ctx.prefix)
+      .filter((c) => !seen.has(c.label) && seen.add(c.label))
+      .sort((a, b) => (a.label.startsWith(ctx.prefix) ? 0 : 1) - (b.label.startsWith(ctx.prefix) ? 0 : 1) || a.label.localeCompare(b.label));
+    if (!choices.length || !(force || ctx.prefix.length >= 1 || typePosition)) return closeCompletion();
+    completing = { start: ctx.start, pos: ctx.pos };
+    chosen = 0;
+    renderCompletion(ctx);
+  }
+
+  function renderCompletion(ctx) {
+    popup.replaceChildren(...choices.map((c, i) => {
+      const li = document.createElement('li');
+      li.setAttribute('role', 'option');
+      li.className = i === chosen ? 'active' : '';
+      li.innerHTML = `<span class="lbl">${esc(c.label)}</span><span class="kind">${esc(c.kind)}</span><span class="det">${esc(c.detail)}</span>`;
+      li.addEventListener('mousedown', (e) => {
+        e.preventDefault(); // keep the focus in the editor
+        acceptCompletion(i);
+      });
+      return li;
+    }));
+    // Place the list under the caret (the editor's font is monospaced).
+    const before = ctx.text.slice(0, ctx.start);
+    const line = before.split('\n').length - 1;
+    const col = before.length - before.lastIndexOf('\n') - 1;
+    const style = getComputedStyle(src);
+    const left = parseFloat(style.paddingLeft) + col * charWidth - src.scrollLeft;
+    let top = parseFloat(style.paddingTop) + (line + 1) * LINE - src.scrollTop + 2;
+    popup.hidden = false;
+    const room = src.clientHeight - top;
+    if (room < popup.offsetHeight && top - LINE - popup.offsetHeight > 0) top = top - LINE - popup.offsetHeight - 4;
+    popup.style.left = `${Math.max(0, Math.min(left, src.clientWidth - popup.offsetWidth))}px`;
+    popup.style.top = `${top}px`;
+    popup.children[chosen]?.scrollIntoView({ block: 'nearest' });
+  }
+
+  function acceptCompletion(i) {
+    const c = choices[i];
+    if (!c || !completing) return;
+    src.setRangeText(c.insert, completing.start, src.selectionStart, 'end');
+    closeCompletion();
+    src.dispatchEvent(new Event('input'));
+    src.focus();
+  }
+
+  src.addEventListener('keydown', (e) => {
+    if (e.key === ' ' && e.ctrlKey) {
+      e.preventDefault();
+      updateCompletion(true);
+      return;
+    }
+    if (popup.hidden) return;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      chosen = (chosen + (e.key === 'ArrowDown' ? 1 : choices.length - 1)) % choices.length;
+      [...popup.children].forEach((li, i) => li.classList.toggle('active', i === chosen));
+      popup.children[chosen]?.scrollIntoView({ block: 'nearest' });
+    } else if ((e.key === 'Enter' && !e.ctrlKey && !e.metaKey) || e.key === 'Tab') {
+      e.preventDefault();
+      e.stopImmediatePropagation(); // not a newline, not four spaces
+      acceptCompletion(chosen);
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      closeCompletion();
+    }
+  });
+  src.addEventListener('input', (e) => {
+    // Only typing opens the list; deleting updates it while it is open.
+    if (e.inputType === 'insertText' || e.inputType === 'insertCompositionText') updateCompletion(false);
+    else if (e.inputType?.startsWith('delete') && !popup.hidden) updateCompletion(false);
+    else closeCompletion();
+  });
+  src.addEventListener('blur', closeCompletion);
+  src.addEventListener('scroll', closeCompletion);
+  src.addEventListener('click', closeCompletion);
+
   // ---- wiring ----
 
   function applyPragma(text) {

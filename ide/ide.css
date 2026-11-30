@@ -133,6 +133,29 @@ body {
 .divider:hover, .divider.dragging, .divider:focus-visible { background: var(--accent); outline: none; }
 body.resizing { cursor: col-resize; user-select: none; }
 
+/* Autocompletion */
+.complete {
+  position: absolute;
+  z-index: 6;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  min-width: 240px;
+  max-width: min(520px, 100%);
+  max-height: 228px;
+  overflow: auto;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
+}
+.complete[hidden] { display: none; }
+.complete li { display: flex; gap: 8px; align-items: baseline; padding: 3px 8px; border-radius: 4px; cursor: pointer; white-space: nowrap; }
+.complete li.active { background: color-mix(in srgb, var(--accent) 18%, transparent); }
+.complete .lbl { font: 13px var(--mono); color: var(--fg); }
+.complete .kind { font-size: 11px; color: var(--accent); }
+.complete .det { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
+
 /* Export menu */
 .menu-wrap { position: relative; }
 .menu {
